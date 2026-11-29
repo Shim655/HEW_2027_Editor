@@ -11,7 +11,7 @@
 #include "Ball.h"
 #include "main.h"
 #include "sprite.h"
-#include "texture.h"
+#include "text.h"
 #include "color.h"
 using namespace DirectX;
 
@@ -36,7 +36,7 @@ Ball::Ball(b2WorldId worldId, DirectX::XMFLOAT2 position, float rotation)
 	b2ShapeDef shape = b2DefaultShapeDef();
 	shape.density = 1.0f;//重さ
 	shape.material.friction = 0.5f;//摩擦
-	shape.material.restitution = 0.1f;//弾力
+	shape.material.restitution = 0.0f;//弾力
 	shape.enableContactEvents = true;//衝突判定をオンにする
 	shape.userData = this;//衝突判定用のデータ
 
@@ -84,6 +84,9 @@ void Ball::Draw() const
 		rigidBody->GetRotation(),
 		GameObject::GetTextureID(),
 		GameObject::GetColor());
+
+	const std::wstring text = std::to_wstring(rigidBody->GetPosition().x) + std::wstring{ L"," } + std::to_wstring(rigidBody->GetPosition().y);
+	DrawSpriteText(text, rigidBody->GetPosition(), 0.5f, GetColorCode(COLOR::BLACK));
 }
 
 void Ball::Reset(void)
@@ -96,6 +99,11 @@ void Ball::Reset(void)
 		b2Body_SetTransform(bodyId, { m_resetPosition.x,m_resetPosition.y }, b2MakeRot(0.0f));
 		b2Body_SetLinearVelocity(bodyId, { 0.0f,0.0f });
 		b2Body_SetAngularVelocity(bodyId, 0.0f);
+
+		//Box2Dは最適化の為動かない物体の更新をオフにする
+		//その為ボールが停止した時、ボールの更新がオフになってしまいリセットした時動かなくなる
+		//これを解決するためにb2Body_SetAwake関数で更新をオンにする必要がある
+		b2Body_SetAwake(bodyId, true);
 	}
 	else
 	{

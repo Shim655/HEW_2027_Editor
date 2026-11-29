@@ -62,7 +62,7 @@ void JumpingPlatform::Update(b2WorldId worldId)
 		const b2BodyId ball = gimmickHit->GetRigidBody()->GetBodyID();
 		const b2Vec2 ballVelocity = b2Body_GetLinearVelocity(ball);
 
-		b2Body_SetLinearVelocity(ball, { ballVelocity.x,-ballVelocity.y * 200.0f });
+		b2Body_SetLinearVelocity(ball, { ballVelocity.x,-500.0f });
 	}
 }
 

@@ -436,7 +436,7 @@ void Run(void)
 
 	for (Gimmick* gimmick : g_pGimmicks)
 	{
-		if (gimmick == nullptr || gimmick->GetIsDestroy())
+		if (gimmick == nullptr || gimmick->GetEnable() == false || gimmick->GetIsDestroy())
 		{
 			continue;
 		}
@@ -460,7 +460,7 @@ void Run(void)
 
 	/*for (Gimmick* gimmick : g_pGimmicks)
 	{
-		if (gimmick == nullptr || gimmick->GetIsDestroy())
+		if (gimmick == nullptr || gimmick->GetEnable() == false || gimmick->GetIsDestroy())
 		{
 			continue;
 		}
