@@ -13,6 +13,7 @@
 #include "main.h"
 #include "camera.h"
 #include "keyboard.h"
+#include "mouse.h"
 #include "text.h"
 #include "color.h"
 #include "selectDataScene.h"
@@ -80,7 +81,7 @@ void UpdateSelectDataScene(void)
 {
 	//UpdateCamera();
 
-	if (Keyboard_IsKeyTrigger(KK_UP))
+	if (Keyboard_IsKeyTrigger(KK_UP) || GetMouseState(MOUSE::WHEEL_UP))
 	{
 		g_index--;
 		if (g_index < 0)
@@ -92,7 +93,7 @@ void UpdateSelectDataScene(void)
 			g_textPosition.y += TEXT_SPACE;
 		}
 	}
-	if (Keyboard_IsKeyTrigger(KK_DOWN))
+	if (Keyboard_IsKeyTrigger(KK_DOWN) || GetMouseState(MOUSE::WHEEL_DOWN))
 	{
 		g_index++;
 		if (g_index >= MAX_SAVE_DATA)

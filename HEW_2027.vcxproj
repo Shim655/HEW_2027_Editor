@@ -161,6 +161,7 @@
     <ClCompile Include="UIManager.cpp" />
     <ClCompile Include="UI_DeleteGimmick.cpp" />
     <ClCompile Include="UI_GetGimmick.cpp" />
+    <ClCompile Include="UI_GoBack.cpp" />
     <ClCompile Include="UI_Play.cpp" />
     <ClCompile Include="UI_SaveData.cpp" />
     <ClCompile Include="WICTextureLoader11.cpp" />
@@ -228,6 +229,7 @@
     <ClInclude Include="UIManager.h" />
     <ClInclude Include="UI_DeleteGimmick.h" />
     <ClInclude Include="UI_GetGimmick.h" />
+    <ClInclude Include="UI_GoBack.h" />
     <ClInclude Include="UI_Play.h" />
     <ClInclude Include="UI_SaveData.h" />
     <ClInclude Include="WICTextureLoader11.h" />
