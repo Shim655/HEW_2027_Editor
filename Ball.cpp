@@ -84,9 +84,6 @@ void Ball::Draw() const
 		rigidBody->GetRotation(),
 		GameObject::GetTextureID(),
 		GameObject::GetColor());
-
-	const std::wstring text = std::to_wstring(rigidBody->GetPosition().x) + std::wstring{ L"," } + std::to_wstring(rigidBody->GetPosition().y);
-	DrawSpriteText(text, rigidBody->GetPosition(), 0.5f, GetColorCode(COLOR::BLACK));
 }
 
 void Ball::Reset(void)
