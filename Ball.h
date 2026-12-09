@@ -25,5 +25,7 @@ public:
 	void Reset(void) override;
 
 private:
+	static constexpr float RADIUS = 25.0f;
+
 	DirectX::XMFLOAT2 m_resetPosition{ 0.0f,0.0f };
 };

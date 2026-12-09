@@ -24,12 +24,11 @@ void UI_GetGimmick::Initialize(void)
 
 	const XMFLOAT2 position = GameObject::GetPosition();
 	const XMFLOAT2 size = GameObject::GetSize();
-	for (int i = 0;i < (int)GIMMICK_TYPE::NUM_GIMMICKS;i++)
+	for (int i = 0;i < (int)GIMMICK_TYPE::NUM_GIMMICKS - 1;i++)
 	{
-		m_gimmicks[i].SetPosition({ position.x,position.y + size.y * (i + 1) });
 		m_gimmicks[i].SetSize(size);
 
-		const GIMMICK_TYPE type = (GIMMICK_TYPE)i;
+		const GIMMICK_TYPE type = (GIMMICK_TYPE)(i + 1);
 		switch (type)
 		{
 		case GIMMICK_TYPE::BALL:
@@ -53,12 +52,35 @@ void UI_GetGimmick::Initialize(void)
 		case GIMMICK_TYPE::WARP:
 			m_gimmicks[i].SetMessage(L"ワープ");
 			break;
+		case GIMMICK_TYPE::BOOST:
+			m_gimmicks[i].SetMessage(L"ブースト");
+			break;
+		case GIMMICK_TYPE::BLOCK_BREAKABLE:
+			m_gimmicks[i].SetMessage(L"壊れる床");
+			break;
+		case GIMMICK_TYPE::BALL_BOUNCE:
+			m_gimmicks[i].SetMessage(L"跳ねる");
+			break;
 
 		default:
 			break;
 		}
 	}
 
+	int index = 0;
+	for (int y = 0;y < 5;y++)
+	{
+		for (int x = 0;x < 5;x++)
+		{
+			m_gimmicks[index].SetPosition({ position.x + (size.x * x),position.y + size.y * (y + 1) });
+			index++;
+			if (index >= (int)GIMMICK_TYPE::NUM_GIMMICKS - 1)
+			{
+				goto END_LOOP;
+			}
+		}
+	}
+END_LOOP:;
 }
 
 void UI_GetGimmick::Finalize(void)
@@ -89,7 +111,7 @@ void UI_GetGimmick::Update(void)
 		return;
 	}
 
-	for (int i = 0;i < (int)GIMMICK_TYPE::NUM_GIMMICKS;i++)
+	for (int i = 0;i < (int)GIMMICK_TYPE::NUM_GIMMICKS - 1;i++)
 	{
 		if (m_gimmicks[i].IsOnMouse())
 		{
@@ -97,8 +119,9 @@ void UI_GetGimmick::Update(void)
 
 			if (GetMouseState(MOUSE::BUTTON_LEFT_UP))
 			{
-				const GIMMICK_TYPE type = (GIMMICK_TYPE)i;
+				const GIMMICK_TYPE type = (GIMMICK_TYPE)(i + 1);
 				PlayerGetGimmick(type);
+				m_isOpen = false;
 			}
 		}
 		else

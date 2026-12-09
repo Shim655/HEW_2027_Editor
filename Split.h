@@ -11,6 +11,7 @@
 #pragma once
 
 #include "Gimmick.h"
+#include "sound.h"
 
 class Split : public Gimmick
 {
@@ -25,4 +26,6 @@ public:
 
 private:
 	static constexpr float RADIUS = 25.0f;
+
+	Sound m_se;
 };

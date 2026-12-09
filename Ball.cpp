@@ -15,13 +15,11 @@
 #include "color.h"
 using namespace DirectX;
 
-static constexpr float BALL_RADIUS = 25.0f;
-
 
 Ball::Ball()
 	:Gimmick(GIMMICK_TYPE::BALL)
 {
-	GameObject::SetSize({ BALL_RADIUS * 2.0f,BALL_RADIUS * 2.0f });
+	GameObject::SetSize({ RADIUS * 2.0f,RADIUS * 2.0f });
 }
 
 Ball::Ball(b2WorldId worldId, DirectX::XMFLOAT2 position, float rotation)
@@ -43,7 +41,7 @@ Ball::Ball(b2WorldId worldId, DirectX::XMFLOAT2 position, float rotation)
 	//â~ÇÃå`Ç…ê›íË
 	b2Circle circle;
 	circle.center = { 0.0f,0.0f };//íÜêS
-	circle.radius = BALL_RADIUS;//îºåa
+	circle.radius = RADIUS;//îºåa
 	GameObject::SetSize({ circle.radius * 2.0f,circle.radius * 2.0f });
 
 	const RigidBody* rigidBody = GameObject::GetRigidBody();
@@ -54,7 +52,7 @@ Ball::Ball(b2WorldId worldId, DirectX::XMFLOAT2 position, float rotation)
 
 void Ball::Initialize()
 {
-	GameObject::SetTextureId(L"Asset\\Ball.png");
+	GameObject::SetTextureId(L"Asset\\Ball_001.png");
 }
 
 void Ball::Finalize()

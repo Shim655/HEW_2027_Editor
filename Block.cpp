@@ -49,7 +49,7 @@ Block::Block(b2WorldId worldId, DirectX::XMFLOAT2 position, float rotation)
 
 void Block::Initialize()
 {
-	GameObject::SetTextureId(L"Asset\\Fade.png");
+	GameObject::SetTextureId(L"Asset\\Block_002.png");
 }
 
 void Block::Finalize()

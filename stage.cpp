@@ -51,6 +51,9 @@ SOFTWARE.
 #include "Block.h"
 #include "JumpingPlatform.h"
 #include "Split.h"
+#include "Boost.h"
+#include "BlockBreakable.h"
+#include "BallBounce.h"
 #include "StageData.h"
 #include "selectDataScene.h"
 #include "UIManager.h"
@@ -223,13 +226,28 @@ void DrawStage(void)
 {
 	for (const Gimmick* gimmick : g_pGimmicks)
 	{
-		if (gimmick == nullptr || gimmick->GetEnable() == false)
+		if (gimmick == nullptr || gimmick->GetEnable() == false || gimmick->GetIsDestroy() || gimmick->GetGimmickType() == GIMMICK_TYPE::GOAL)
 		{
 			continue;
 		}
 
 		gimmick->Draw();
 	}
+
+	for (const Gimmick* gimmick : g_pGimmicks)
+	{
+		if (gimmick == nullptr || gimmick->GetEnable() == false || gimmick->GetIsDestroy())
+		{
+			continue;
+		}
+
+		if (gimmick->GetGimmickType() == GIMMICK_TYPE::GOAL)
+		{
+			gimmick->Draw();
+		}
+	}
+
+
 
 	switch (g_stageState)
 	{
@@ -269,23 +287,27 @@ Gimmick* SetGimmick(GIMMICK_TYPE type, XMFLOAT2 position, float rotation, XMFLOA
 		case GIMMICK_TYPE::BALL:
 			g_pGimmicks[i] = new Ball(g_worldId, position, rotation);
 			break;
-
 		case GIMMICK_TYPE::GOAL:
 			g_pGimmicks[i] = new Goal(g_worldId, position, rotation);
 			break;
-
 		case GIMMICK_TYPE::BLOCK:
 			g_pGimmicks[i] = new Block(g_worldId, position, rotation);
 			break;
-
 		case GIMMICK_TYPE::JUMP:
 			g_pGimmicks[i] = new JumpingPlatform(g_worldId, position, rotation);
 			break;
-
 		case GIMMICK_TYPE::SPLIT:
 			g_pGimmicks[i] = new Split(g_worldId, position, rotation);
 			break;
-
+		case GIMMICK_TYPE::BOOST:
+			g_pGimmicks[i] = new Boost(g_worldId, position, rotation);
+			break;
+		case GIMMICK_TYPE::BLOCK_BREAKABLE:
+			g_pGimmicks[i] = new BlockBreakable(g_worldId, position, rotation, 0);
+			break;
+		case GIMMICK_TYPE::BALL_BOUNCE:
+			g_pGimmicks[i] = new BallBounce(g_worldId, position, rotation);
+			break;
 		default:
 			break;
 		}
@@ -296,11 +318,9 @@ Gimmick* SetGimmick(GIMMICK_TYPE type, XMFLOAT2 position, float rotation, XMFLOA
 			b2Body_SetLinearVelocity(g_pGimmicks[i]->GetRigidBody()->GetBodyID(), { linearVelocity.x,linearVelocity.y });
 			return g_pGimmicks[i];
 		}
-		else
-		{
-			return nullptr;
-		}
 	}
+
+	return nullptr;
 }
 
 void PlayerGetGimmick(GIMMICK_TYPE type)
@@ -331,6 +351,18 @@ void PlayerGetGimmick(GIMMICK_TYPE type)
 
 	case GIMMICK_TYPE::SPLIT:
 		g_pPlayer = new Split;
+		break;
+
+	case GIMMICK_TYPE::BOOST:
+		g_pPlayer = new Boost;
+		break;
+
+	case GIMMICK_TYPE::BLOCK_BREAKABLE:
+		g_pPlayer = new BlockBreakable;
+		break;
+
+	case GIMMICK_TYPE::BALL_BOUNCE:
+		g_pPlayer = new BallBounce;
 		break;
 
 	default:
@@ -409,7 +441,7 @@ void Setting(void)
 	else
 	{
 		//ステージ上のギミックを選択
-		const OverlapContext overlap = CheckOverlap(playerPosition, { 5.0f,5.0f }, 0.0f);
+		const OverlapContext overlap = CheckOverlap(playerPosition, { 50.0f,50.0f }, 0.0f);
 		if (overlap.hit && GetMouseState(MOUSE::BUTTON_LEFT_UP))
 		{
 			const GIMMICK_TYPE type = overlap.gimmickOverlap->GetGimmickType();
@@ -418,32 +450,10 @@ void Setting(void)
 			PlayerGetGimmick(type);
 		}
 	}
-
-	if (Keyboard_IsKeyTrigger(KK_ENTER))
-	{
-		g_stageState = STAGE_STATE::RUN;
-	}
 }
 
 void Run(void)
 {
-	if (Keyboard_IsKeyTrigger(KK_ENTER))
-	{
-		//ボールの位置を元に戻す
-
-		g_stageState = STAGE_STATE::SETTING;
-	}
-
-	for (Gimmick* gimmick : g_pGimmicks)
-	{
-		if (gimmick == nullptr || gimmick->GetEnable() == false || gimmick->GetIsDestroy())
-		{
-			continue;
-		}
-
-		gimmick->Update(g_worldId);
-	}
-
 	//-------------------------------------
 	//ここから物理のシミュレーション
 	//更新フレーム
@@ -458,7 +468,7 @@ void Run(void)
 	//ここまで
 	//-------------------------------------
 
-	/*for (Gimmick* gimmick : g_pGimmicks)
+	for (Gimmick* gimmick : g_pGimmicks)
 	{
 		if (gimmick == nullptr || gimmick->GetEnable() == false || gimmick->GetIsDestroy())
 		{
@@ -466,7 +476,7 @@ void Run(void)
 		}
 
 		gimmick->Update(g_worldId);
-	}*/
+	}
 }
 
 void SaveStageData(void)

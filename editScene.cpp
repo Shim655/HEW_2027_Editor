@@ -30,6 +30,7 @@ void FinalizeEditScene(void)
 void UpdateEditScene(void)
 {
 	UpdateCamera();
+	//UpdateUIManager();
 	UpdateStage();
 	UpdateUIManager();
 }

@@ -26,6 +26,6 @@ public:
 	void Draw(void) const override;
 
 private:
-	UI m_gimmicks[(int)GIMMICK_TYPE::NUM_GIMMICKS];
+	UI m_gimmicks[(int)GIMMICK_TYPE::NUM_GIMMICKS - 1];
 	bool m_isOpen{ false };
 };

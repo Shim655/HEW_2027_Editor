@@ -50,7 +50,8 @@ Split::Split(b2WorldId worldId, DirectX::XMFLOAT2 position, float rotation)
 
 void Split::Initialize()
 {
-	GameObject::SetTextureId(L"Asset\\UI_Arrow.png");
+	GameObject::SetTextureId(L"Asset\\Split_001.png");
+	m_se.SetSound("Asset\\Audio\\SE\\hitcomb.wav");
 }
 
 void Split::Finalize()
@@ -64,10 +65,16 @@ void Split::Update(b2WorldId worldId)
 	{
 		const XMFLOAT2 position = gimmickHit->GetRigidBody()->GetPosition();
 
-		gimmickHit->SetEnable(false);
+		Gimmick* ball_1 = SetGimmick(GIMMICK_TYPE::BALL, { position.x,position.y - 15.0f }, 0.0f, { 70.0f,-250.0f });
+		Gimmick* ball_2 = SetGimmick(GIMMICK_TYPE::BALL, { position.x,position.y - 15.0f }, 0.0f, { -70.0f,-250.0f });
+		if (ball_1 && ball_2)
+		{
+			ball_1->SetOriginal(false);
+			ball_2->SetOriginal(false);
+			gimmickHit->SetEnable(false);
 
-		SetGimmick(GIMMICK_TYPE::BALL, { position.x,position.y - 10.0f }, 0.0f, { 100.0f,-300.0f })->SetOriginal(false);
-		SetGimmick(GIMMICK_TYPE::BALL, { position.x,position.y - 10.0f }, 0.0f, { -100.0f,-300.0f })->SetOriginal(false);
+			m_se.PlaySE();
+		}
 	}
 }
 
