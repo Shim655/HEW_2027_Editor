@@ -98,20 +98,6 @@ void BlockBreakable::Update(b2WorldId worldId)
 	}
 }
 
-
-void BlockBreakable::Draw() const
-{
-	const RigidBody* rigidBody = GameObject::GetRigidBody();
-
-	DrawSpriteScroll(
-		rigidBody->GetPosition(),
-		GameObject::GetSize(),
-		rigidBody->GetRotation(),
-		GameObject::GetTextureID());
-	DrawSpriteText(L"count " + std::to_wstring(GameObject::GetRigidBody()->GetPosition().y - m_originPosition.y), m_originPosition);
-}
-
-
 void BlockBreakable::Reset(void)
 {
 	Gimmick::SetEnable(true);

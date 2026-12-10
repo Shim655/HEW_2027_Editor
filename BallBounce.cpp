@@ -60,15 +60,3 @@ void BallBounce::Update(b2WorldId worldId)
 {
 
 }
-
-void BallBounce::Draw() const
-{
-	const RigidBody* rigidBody = GameObject::GetRigidBody();
-
-	DrawSpriteScroll(
-		rigidBody->GetPosition(),
-		GameObject::GetSize(),
-		rigidBody->GetRotation(),
-		GameObject::GetTextureID(),
-		GameObject::GetColor());
-}

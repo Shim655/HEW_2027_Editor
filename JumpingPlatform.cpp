@@ -69,13 +69,4 @@ void JumpingPlatform::Update(b2WorldId worldId)
 	}
 }
 
-void JumpingPlatform::Draw() const
-{
-	const RigidBody* rigidBody = GameObject::GetRigidBody();
 
-	DrawSpriteScroll(
-		rigidBody->GetPosition(),
-		GameObject::GetSize(),
-		rigidBody->GetRotation(),
-		GameObject::GetTextureID());
-}

@@ -168,6 +168,7 @@
     <ClCompile Include="UI_GoBack.cpp" />
     <ClCompile Include="UI_Play.cpp" />
     <ClCompile Include="UI_SaveData.cpp" />
+    <ClCompile Include="Warp.cpp" />
     <ClCompile Include="WICTextureLoader11.cpp" />
     <ClCompile Include="worldMap.cpp" />
     <ClCompile Include="WorldMapPlayer.cpp" />
@@ -240,6 +241,7 @@
     <ClInclude Include="UI_GoBack.h" />
     <ClInclude Include="UI_Play.h" />
     <ClInclude Include="UI_SaveData.h" />
+    <ClInclude Include="Warp.h" />
     <ClInclude Include="WICTextureLoader11.h" />
     <ClInclude Include="worldMap.h" />
     <ClInclude Include="WorldMapPlayer.h" />

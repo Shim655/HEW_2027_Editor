@@ -82,14 +82,3 @@ void Boost::Update(b2WorldId worldId)
 	}
 }
 
-void Boost::Draw() const
-{
-	const RigidBody* rigidBody = GameObject::GetRigidBody();
-
-	DrawSpriteScroll(
-		rigidBody->GetPosition(),
-		GameObject::GetSize(),
-		rigidBody->GetRotation(),
-		GameObject::GetTextureID(),
-		GameObject::GetColor());
-}

@@ -61,27 +61,7 @@ void Ball::Finalize()
 
 void Ball::Update(b2WorldId worldId)
 {
-	/*const Gimmick* gimmickHit = HitCheck(worldId);
-	if (gimmickHit != nullptr && gimmickHit->GetGimmickType() == GIMMICK_TYPE::BLOCK)
-	{
-		GameObject::SetColor(GetColorCode(COLOR::RED));
-	}
-	else
-	{
-		GameObject::SetColor(GetColorCode(COLOR::WHITE));
-	}*/
-}
-
-void Ball::Draw() const
-{
-	const RigidBody* rigidBody = GameObject::GetRigidBody();
-
-	DrawSpriteScroll(
-		rigidBody->GetPosition(),
-		GameObject::GetSize(),
-		rigidBody->GetRotation(),
-		GameObject::GetTextureID(),
-		GameObject::GetColor());
+	
 }
 
 void Ball::Reset(void)

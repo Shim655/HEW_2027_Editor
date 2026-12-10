@@ -22,7 +22,9 @@ static constexpr unsigned int NUM_VERTEX = 4;
 static ID3D11Buffer* g_pVertexBuffer = nullptr;//頂点バッファ
 
 void SetCameraScroll(XMFLOAT2& position, XMFLOAT2& size);
+void SetCameraScrollOku(XMFLOAT2& position, XMFLOAT2& size);
 void SetMatrix2D(XMFLOAT2& position, XMFLOAT2& size, float rotation);
+
 void InitSprite(void)
 {
 	// 頂点バッファ⽣成
@@ -101,7 +103,7 @@ void DrawSprite(XMFLOAT2 position, XMFLOAT2 size, float rotation, int textureID,
 	GetDeviceContext()->Draw(NUM_VERTEX, 0);
 }
 
-void DrawSpriteScroll(XMFLOAT2 position, XMFLOAT2 size, float rotation, int textureID, XMFLOAT4 color)
+void DrawSpriteScroll(XMFLOAT2 position, XMFLOAT2 size, float rotation, int textureID, XMFLOAT4 color, bool isOku)
 {
 	//テクスチャ設定
 	SetTexture(textureID);
@@ -135,7 +137,14 @@ void DrawSpriteScroll(XMFLOAT2 position, XMFLOAT2 size, float rotation, int text
 	GetDeviceContext()->Unmap(g_pVertexBuffer, 0);
 
 	//カメラ
-	SetCameraScroll(position, size);
+	if (isOku)
+	{
+		SetCameraScrollOku(position, size);
+	}
+	else
+	{
+		SetCameraScroll(position, size);
+	}
 
 	//2Dマトリクス設定
 	SetMatrix2D(position, size, rotation);
@@ -153,7 +162,7 @@ void DrawSpriteScroll(XMFLOAT2 position, XMFLOAT2 size, float rotation, int text
 	GetDeviceContext()->Draw(NUM_VERTEX, 0);
 }
 
-void DrawSpriteZoom(DirectX::XMFLOAT2 position, DirectX::XMFLOAT2 size, float rotation, int textureID, DirectX::XMFLOAT4 color)
+void DrawSpriteZoom(XMFLOAT2 position, XMFLOAT2 size, float rotation, int textureID, XMFLOAT4 color, bool isOku)
 {
 	//テクスチャ設定
 	SetTexture(textureID);
@@ -192,8 +201,17 @@ void DrawSpriteZoom(DirectX::XMFLOAT2 position, DirectX::XMFLOAT2 size, float ro
 	//const float centerY = SCREEN_HEIGHT * 0.5f;
 	//position.x = centerX + (position.x - centerX) * camera.z;
 	//position.y = centerY + (position.y - centerY) * camera.z;
-	size.x *= camera.z;
-	size.y *= camera.z;
+	if (isOku)
+	{
+		size.x *= camera.z * 0.5f;
+		size.y *= camera.z * 0.5f;
+	}
+	else
+	{
+		size.x *= camera.z;
+		size.y *= camera.z;
+	}
+
 
 	//2Dマトリクス設定
 	SetMatrix2D(position, size, rotation);
@@ -412,6 +430,22 @@ void SetCameraScroll(XMFLOAT2& position, XMFLOAT2& size)
 {
 	//カメラ
 	const XMFLOAT3 camera = GetCameraOffset();
+	const float centerX = SCREEN_WIDTH * 0.5f;
+	const float centerY = SCREEN_HEIGHT * 0.5f;
+	position.x += camera.x;
+	position.y += camera.y;
+	position.x = centerX + (position.x - centerX) * camera.z;
+	position.y = centerY + (position.y - centerY) * camera.z;
+	size.x *= camera.z;
+	size.y *= camera.z;
+}
+
+void SetCameraScrollOku(XMFLOAT2& position, XMFLOAT2& size)
+{
+	XMFLOAT3 camera = GetCameraOffset();
+	camera.x *= 0.5f;
+	camera.y *= 0.5f;
+	camera.z *= 0.5f;
 	const float centerX = SCREEN_WIDTH * 0.5f;
 	const float centerY = SCREEN_HEIGHT * 0.5f;
 	position.x += camera.x;

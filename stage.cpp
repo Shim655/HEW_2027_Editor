@@ -54,10 +54,12 @@ SOFTWARE.
 #include "Boost.h"
 #include "BlockBreakable.h"
 #include "BallBounce.h"
+#include "Warp.h"
 #include "StageData.h"
 #include "selectDataScene.h"
 #include "UIManager.h"
 #include "stage.h"
+#include "text.h"
 using namespace DirectX;
 
 
@@ -78,17 +80,21 @@ struct OverlapContext
 static Gimmick* g_pGimmicks[MAX_GIMMICK]{ nullptr };
 static Gimmick* g_pPlayer{ nullptr };
 static STAGE_STATE g_stageState{ STAGE_STATE::SETTING };
+static bool g_settingOku{ false };
 
 //Box2Dの物理エンジン用の変数
 //Box2DはIDでオブジェクトを管理している
 static b2WorldId g_worldId;
+static b2WorldId g_worldOku;
 static b2Vec2 g_gravity{ 0.0f,0.0f };
 
 //-------------------------------------
 //ここからプロトタイプ宣言
 static void Setting(void);
+static void SettingTemae(void);
+static void SettingOku(void);
 static void Run(void);
-static OverlapContext CheckOverlap(XMFLOAT2 position, XMFLOAT2 size, float rotation);
+static OverlapContext CheckOverlap(b2WorldId worldId, XMFLOAT2 position, XMFLOAT2 size, float rotation);
 static bool OverlapCallback(b2ShapeId shapeID, void* context);
 //ここまで
 //-------------------------------------
@@ -126,6 +132,7 @@ void InitializeStage()
 		//重力設定
 		world.gravity = g_gravity;
 		g_worldId = b2CreateWorld(&world);
+		g_worldOku = b2CreateWorld(&world);
 
 
 		//ここまで
@@ -140,6 +147,7 @@ void InitializeStage()
 			int type;
 			XMFLOAT2 position;
 			float rotation;
+			int isOku;
 
 			ss2 >> type;
 			ss2 >> comma;
@@ -148,9 +156,18 @@ void InitializeStage()
 			ss2 >> position.y;
 			ss2 >> comma;
 			ss2 >> rotation;
+			ss2 >> comma;
+			ss2 >> isOku;
 			ss2 >> enter;
 
-			SetGimmick((GIMMICK_TYPE)type, position, rotation);
+			if (isOku == 0)
+			{
+				SetGimmick((GIMMICK_TYPE)type, position, rotation, false);
+			}
+			else
+			{
+				SetGimmick((GIMMICK_TYPE)type, position, rotation, true);
+			}
 		};
 
 
@@ -158,6 +175,7 @@ void InitializeStage()
 	}
 
 	g_stageState = STAGE_STATE::SETTING;
+	g_settingOku = false;
 }
 
 void FinalizeStage(void)
@@ -179,6 +197,7 @@ void FinalizeStage(void)
 
 	//Box2dのWorldを破壊
 	b2DestroyWorld(g_worldId);
+	b2DestroyWorld(g_worldOku);
 }
 
 void UpdateStage(void)
@@ -224,6 +243,7 @@ void UpdateStage(void)
 
 void DrawStage(void)
 {
+	//奥
 	for (const Gimmick* gimmick : g_pGimmicks)
 	{
 		if (gimmick == nullptr || gimmick->GetEnable() == false || gimmick->GetIsDestroy() || gimmick->GetGimmickType() == GIMMICK_TYPE::GOAL)
@@ -231,9 +251,12 @@ void DrawStage(void)
 			continue;
 		}
 
+		if (gimmick->GetIsOku() == false)
+		{
+			continue;
+		}
 		gimmick->Draw();
 	}
-
 	for (const Gimmick* gimmick : g_pGimmicks)
 	{
 		if (gimmick == nullptr || gimmick->GetEnable() == false || gimmick->GetIsDestroy())
@@ -243,38 +266,88 @@ void DrawStage(void)
 
 		if (gimmick->GetGimmickType() == GIMMICK_TYPE::GOAL)
 		{
+			if (gimmick->GetIsOku() == false)
+			{
+				continue;
+			}
 			gimmick->Draw();
 		}
 	}
 
-
-
-	switch (g_stageState)
+	//手前
+	for (const Gimmick* gimmick : g_pGimmicks)
 	{
-	case STAGE_STATE::SETTING:
-		if (g_pPlayer)
+		if (gimmick == nullptr || gimmick->GetEnable() == false || gimmick->GetIsDestroy() || gimmick->GetGimmickType() == GIMMICK_TYPE::GOAL)
 		{
-			const XMINT2 mousePosition = GetMousePosition();
-			const XMFLOAT2 drawPosition{ (float)mousePosition.x,(float)mousePosition.y };
-			DrawSpriteZoom(drawPosition, g_pPlayer->GetSize(), g_pPlayer->GetRotation(), g_pPlayer->GetTextureID(), g_pPlayer->GetColor());
+			continue;
 		}
-		break;
 
-	case STAGE_STATE::RUN:
-		break;
+		if (gimmick->GetIsOku())
+		{
+			continue;
+		}
+		gimmick->Draw();
+	}
+	for (const Gimmick* gimmick : g_pGimmicks)
+	{
+		if (gimmick == nullptr || gimmick->GetEnable() == false || gimmick->GetIsDestroy())
+		{
+			continue;
+		}
 
-	default:
-		break;
+		if (gimmick->GetGimmickType() == GIMMICK_TYPE::GOAL)
+		{
+			if (gimmick->GetIsOku())
+			{
+				continue;
+			}
+			gimmick->Draw();
+		}
 	}
 
+	if (g_pPlayer && g_stageState == STAGE_STATE::SETTING)
+	{
+		const XMINT2 mousePosition = GetMousePosition();
+		const XMFLOAT2 drawPosition{ (float)mousePosition.x,(float)mousePosition.y };
+
+		if (g_settingOku)
+		{
+			DrawSpriteZoom(drawPosition, g_pPlayer->GetSize(), g_pPlayer->GetRotation(), g_pPlayer->GetTextureID(), g_pPlayer->GetColor(), true);
+		}
+		else
+		{
+			DrawSpriteZoom(drawPosition, g_pPlayer->GetSize(), g_pPlayer->GetRotation(), g_pPlayer->GetTextureID(), g_pPlayer->GetColor(), false);
+		}
+	}
+
+	constexpr XMFLOAT2 textPosition = { 10.0f,700.0f };
+	constexpr float textSize = 0.5f;
+	if (g_settingOku)
+	{
+		DrawSpriteText(L"奥", textPosition, textSize);
+	}
+	else
+	{
+		DrawSpriteText(L"手前", textPosition, textSize);
+	}
 
 #if _DEBUG
 
 #endif
 }
 
-Gimmick* SetGimmick(GIMMICK_TYPE type, XMFLOAT2 position, float rotation, XMFLOAT2 linearVelocity)
+Gimmick* SetGimmick(GIMMICK_TYPE type, XMFLOAT2 position, float rotation, bool isOku, XMFLOAT2 linearVelocity)
 {
+	b2WorldId worldId;
+	if (isOku)
+	{
+		worldId = g_worldOku;
+
+	}
+	else
+	{
+		worldId = g_worldId;
+	}
 	for (int i = 0;i < MAX_GIMMICK;i++)
 	{
 		if (g_pGimmicks[i])
@@ -285,28 +358,31 @@ Gimmick* SetGimmick(GIMMICK_TYPE type, XMFLOAT2 position, float rotation, XMFLOA
 		switch (type)
 		{
 		case GIMMICK_TYPE::BALL:
-			g_pGimmicks[i] = new Ball(g_worldId, position, rotation);
+			g_pGimmicks[i] = new Ball(worldId, position, rotation);
 			break;
 		case GIMMICK_TYPE::GOAL:
-			g_pGimmicks[i] = new Goal(g_worldId, position, rotation);
+			g_pGimmicks[i] = new Goal(worldId, position, rotation);
 			break;
 		case GIMMICK_TYPE::BLOCK:
-			g_pGimmicks[i] = new Block(g_worldId, position, rotation);
+			g_pGimmicks[i] = new Block(worldId, position, rotation);
 			break;
 		case GIMMICK_TYPE::JUMP:
-			g_pGimmicks[i] = new JumpingPlatform(g_worldId, position, rotation);
+			g_pGimmicks[i] = new JumpingPlatform(worldId, position, rotation);
 			break;
 		case GIMMICK_TYPE::SPLIT:
-			g_pGimmicks[i] = new Split(g_worldId, position, rotation);
+			g_pGimmicks[i] = new Split(worldId, position, rotation);
+			break;
+		case GIMMICK_TYPE::WARP:
+			g_pGimmicks[i] = new Warp(worldId, position, rotation);
 			break;
 		case GIMMICK_TYPE::BOOST:
-			g_pGimmicks[i] = new Boost(g_worldId, position, rotation);
+			g_pGimmicks[i] = new Boost(worldId, position, rotation);
 			break;
 		case GIMMICK_TYPE::BLOCK_BREAKABLE:
-			g_pGimmicks[i] = new BlockBreakable(g_worldId, position, rotation, 0);
+			g_pGimmicks[i] = new BlockBreakable(worldId, position, rotation, 0);
 			break;
 		case GIMMICK_TYPE::BALL_BOUNCE:
-			g_pGimmicks[i] = new BallBounce(g_worldId, position, rotation);
+			g_pGimmicks[i] = new BallBounce(worldId, position, rotation);
 			break;
 		default:
 			break;
@@ -316,6 +392,14 @@ Gimmick* SetGimmick(GIMMICK_TYPE type, XMFLOAT2 position, float rotation, XMFLOA
 		{
 			g_pGimmicks[i]->Initialize();
 			b2Body_SetLinearVelocity(g_pGimmicks[i]->GetRigidBody()->GetBodyID(), { linearVelocity.x,linearVelocity.y });
+			if (isOku)
+			{
+				g_pGimmicks[i]->SetOku(true);
+			}
+			else
+			{
+				g_pGimmicks[i]->SetOku(false);
+			}
 			return g_pGimmicks[i];
 		}
 	}
@@ -353,6 +437,10 @@ void PlayerGetGimmick(GIMMICK_TYPE type)
 		g_pPlayer = new Split;
 		break;
 
+	case GIMMICK_TYPE::WARP:
+		g_pPlayer = new Warp;
+		break;
+
 	case GIMMICK_TYPE::BOOST:
 		g_pPlayer = new Boost;
 		break;
@@ -372,6 +460,14 @@ void PlayerGetGimmick(GIMMICK_TYPE type)
 	if (g_pPlayer)
 	{
 		g_pPlayer->Initialize();
+		if (g_settingOku)
+		{
+			g_pPlayer->SetOku(true);
+		}
+		else
+		{
+			g_pPlayer->SetOku(false);
+		}
 	}
 }
 
@@ -394,61 +490,14 @@ void SetStageState(STAGE_STATE state)
 
 void Setting(void)
 {
-	//Player
-	//マウスの座標をカメラに合わせて補正
-	XMFLOAT2 playerPosition;
-	const XMINT2 mousePosition = GetMousePosition();
-	const XMFLOAT3 cameraOffset = GetCameraOffset();
-	const float centerX = SCREEN_WIDTH * 0.5f;
-	const float centerY = SCREEN_HEIGHT * 0.5f;
-	playerPosition.x = (float)mousePosition.x;
-	playerPosition.y = (float)mousePosition.y;
-	playerPosition.x = centerX + (playerPosition.x - centerX) / cameraOffset.z;
-	playerPosition.y = centerY + (playerPosition.y - centerY) / cameraOffset.z;
-	playerPosition.x -= cameraOffset.x;
-	playerPosition.y -= cameraOffset.y;
-
-
-	if (g_pPlayer)
+	if (g_settingOku)
 	{
-		g_pPlayer->SetPosition(playerPosition);
+		SettingOku();
 
-		//回転
-		if (Keyboard_IsKeyDown(KK_Q))
-		{
-			g_pPlayer->SetRotation(g_pPlayer->GetRotation() - ROTATION_SPEED);
-		}
-		if (Keyboard_IsKeyDown(KK_E))
-		{
-			g_pPlayer->SetRotation(g_pPlayer->GetRotation() + ROTATION_SPEED);
-		}
-
-		//配置
-		if (GetMouseState(MOUSE::BUTTON_LEFT_UP))
-		{
-			SetGimmick(g_pPlayer->GetGimmickType(), g_pPlayer->GetPosition(), g_pPlayer->GetRotation());
-			delete g_pPlayer;
-			g_pPlayer = nullptr;
-		}
-
-		//削除
-		if (Keyboard_IsKeyTrigger(KK_DELETE))
-		{
-			delete g_pPlayer;
-			g_pPlayer = nullptr;
-		}
 	}
 	else
 	{
-		//ステージ上のギミックを選択
-		const OverlapContext overlap = CheckOverlap(playerPosition, { 50.0f,50.0f }, 0.0f);
-		if (overlap.hit && GetMouseState(MOUSE::BUTTON_LEFT_UP))
-		{
-			const GIMMICK_TYPE type = overlap.gimmickOverlap->GetGimmickType();
-
-			DeleteGimmick(overlap.gimmickOverlap->GetRigidBody()->GetBodyID());
-			PlayerGetGimmick(type);
-		}
+		SettingTemae();
 	}
 }
 
@@ -461,9 +510,10 @@ void Run(void)
 
 	//シミュレーションする回数
 	//数字が高いほどリアルになるが、処理が重くなる
-	constexpr int subStepCount = 6;
+	constexpr int subStepCount = 4;
 
 	b2World_Step(g_worldId, timeStep, subStepCount);
+	b2World_Step(g_worldOku, timeStep, subStepCount);
 
 	//ここまで
 	//-------------------------------------
@@ -475,7 +525,14 @@ void Run(void)
 			continue;
 		}
 
-		gimmick->Update(g_worldId);
+		if (gimmick->GetIsOku())
+		{
+			gimmick->Update(g_worldOku);
+		}
+		else
+		{
+			gimmick->Update(g_worldId);
+		}
 	}
 }
 
@@ -511,6 +568,15 @@ void SaveStageData(void)
 			stageData << rigidBody->GetPosition().y;
 			stageData << ',';
 			stageData << rigidBody->GetRotation();
+			stageData << ',';
+			if (gimmick->GetIsOku())
+			{
+				stageData << 1;
+			}
+			else
+			{
+				stageData << 0;
+			}
 			stageData << '\n';
 		}
 
@@ -549,7 +615,138 @@ void DeleteGimmick(b2BodyId bodyId)
 	}
 }
 
-OverlapContext CheckOverlap(XMFLOAT2 position, XMFLOAT2 size, float rotation)
+void SettingTemae(void)
+{
+	if (Keyboard_IsKeyTrigger(KK_Z))
+	{
+		g_settingOku = true;
+	}
+	//Player
+	//マウスの座標をカメラに合わせて補正
+	XMFLOAT2 playerPosition;
+	const XMINT2 mousePosition = GetMousePosition();
+	const XMFLOAT3 cameraOffset = GetCameraOffset();
+	const float centerX = SCREEN_WIDTH * 0.5f;
+	const float centerY = SCREEN_HEIGHT * 0.5f;
+	playerPosition.x = (float)mousePosition.x;
+	playerPosition.y = (float)mousePosition.y;
+	playerPosition.x = centerX + (playerPosition.x - centerX) / cameraOffset.z;
+	playerPosition.y = centerY + (playerPosition.y - centerY) / cameraOffset.z;
+	playerPosition.x -= cameraOffset.x;
+	playerPosition.y -= cameraOffset.y;
+
+
+	if (g_pPlayer)
+	{
+		g_pPlayer->SetPosition(playerPosition);
+
+		//回転
+		if (Keyboard_IsKeyDown(KK_Q))
+		{
+			g_pPlayer->SetRotation(g_pPlayer->GetRotation() - ROTATION_SPEED);
+		}
+		if (Keyboard_IsKeyDown(KK_E))
+		{
+			g_pPlayer->SetRotation(g_pPlayer->GetRotation() + ROTATION_SPEED);
+		}
+
+		//配置
+		if (GetMouseState(MOUSE::BUTTON_LEFT_UP))
+		{
+			SetGimmick(g_pPlayer->GetGimmickType(), g_pPlayer->GetPosition(), g_pPlayer->GetRotation(), false);
+			delete g_pPlayer;
+			g_pPlayer = nullptr;
+		}
+
+		//削除
+		if (Keyboard_IsKeyTrigger(KK_DELETE))
+		{
+			delete g_pPlayer;
+			g_pPlayer = nullptr;
+		}
+	}
+	else
+	{
+		//ステージ上のギミックを選択
+		const OverlapContext overlap = CheckOverlap(g_worldId, playerPosition, { 50.0f,50.0f }, 0.0f);
+		if (overlap.hit && GetMouseState(MOUSE::BUTTON_LEFT_UP))
+		{
+			const GIMMICK_TYPE type = overlap.gimmickOverlap->GetGimmickType();
+
+			DeleteGimmick(overlap.gimmickOverlap->GetRigidBody()->GetBodyID());
+			PlayerGetGimmick(type);
+		}
+	}
+}
+
+void SettingOku(void)
+{
+	if (Keyboard_IsKeyTrigger(KK_Z))
+	{
+		g_settingOku = false;
+	}
+
+	//マウスの座標をカメラに合わせて補正
+	XMFLOAT2 playerPosition;
+	const XMINT2 mousePosition = GetMousePosition();
+	XMFLOAT3 cameraOffset = GetCameraOffset();
+	cameraOffset.x *= 0.5f;
+	cameraOffset.y *= 0.5f;
+	cameraOffset.z *= 0.5f;
+	const float centerX = SCREEN_WIDTH * 0.5f;
+	const float centerY = SCREEN_HEIGHT * 0.5f;
+	playerPosition.x = (float)mousePosition.x;
+	playerPosition.y = (float)mousePosition.y;
+	playerPosition.x = centerX + (playerPosition.x - centerX) / cameraOffset.z;
+	playerPosition.y = centerY + (playerPosition.y - centerY) / cameraOffset.z;
+	playerPosition.x -= cameraOffset.x;
+	playerPosition.y -= cameraOffset.y;
+
+
+	if (g_pPlayer)
+	{
+		g_pPlayer->SetPosition(playerPosition);
+
+		//回転
+		if (Keyboard_IsKeyDown(KK_Q))
+		{
+			g_pPlayer->SetRotation(g_pPlayer->GetRotation() - ROTATION_SPEED);
+		}
+		if (Keyboard_IsKeyDown(KK_E))
+		{
+			g_pPlayer->SetRotation(g_pPlayer->GetRotation() + ROTATION_SPEED);
+		}
+
+		//配置
+		if (GetMouseState(MOUSE::BUTTON_LEFT_UP))
+		{
+			SetGimmick(g_pPlayer->GetGimmickType(), g_pPlayer->GetPosition(), g_pPlayer->GetRotation(), true);
+			delete g_pPlayer;
+			g_pPlayer = nullptr;
+		}
+
+		//削除
+		if (Keyboard_IsKeyTrigger(KK_DELETE))
+		{
+			delete g_pPlayer;
+			g_pPlayer = nullptr;
+		}
+	}
+	else
+	{
+		//ステージ上のギミックを選択
+		const OverlapContext overlap = CheckOverlap(g_worldOku, playerPosition, { 50.0f,50.0f }, 0.0f);
+		if (overlap.hit && GetMouseState(MOUSE::BUTTON_LEFT_UP))
+		{
+			const GIMMICK_TYPE type = overlap.gimmickOverlap->GetGimmickType();
+
+			DeleteGimmick(overlap.gimmickOverlap->GetRigidBody()->GetBodyID());
+			PlayerGetGimmick(type);
+		}
+	}
+}
+
+OverlapContext CheckOverlap(b2WorldId worldId, XMFLOAT2 position, XMFLOAT2 size, float rotation)
 {
 	//仮想の物体を作成
 	b2Polygon box = b2MakeBox(size.x * 0.5f, size.y * 0.5f);
@@ -565,7 +762,7 @@ OverlapContext CheckOverlap(XMFLOAT2 position, XMFLOAT2 size, float rotation)
 
 	//当たり判定を行う
 	b2World_OverlapShape(
-		g_worldId,
+		worldId,
 		{ 0.0f,0.0f },
 		&proxy,
 		filter,

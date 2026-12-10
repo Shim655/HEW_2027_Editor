@@ -9,6 +9,7 @@
 * +-------------------------------------+
 */
 #include "Gimmick.h"
+#include "sprite.h"
 
 //bool Gimmick::CheckHitGimmick(b2WorldId worldId, GIMMICK_TYPE gimmickCheck)
 //{
@@ -35,6 +36,32 @@
 //
 //	return false;
 //}
+
+void Gimmick::Draw() const
+{
+	const RigidBody* rigidBody = GameObject::GetRigidBody();
+
+	if (m_isOku)
+	{
+		DrawSpriteScroll(
+			rigidBody->GetPosition(),
+			GameObject::GetSize(),
+			rigidBody->GetRotation(),
+			GameObject::GetTextureID(),
+			GameObject::GetColor(),
+			true);
+	}
+	else
+	{
+		DrawSpriteScroll(
+			rigidBody->GetPosition(),
+			GameObject::GetSize(),
+			rigidBody->GetRotation(),
+			GameObject::GetTextureID(),
+			GameObject::GetColor(),
+			false);
+	}
+}
 
 Gimmick* Gimmick::HitCheck(b2WorldId worldId)
 {
